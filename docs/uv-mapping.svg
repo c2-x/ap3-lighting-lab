@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" role="img" aria-labelledby="title desc">
+  <title id="title">胡桃木桌的 UV 展开与纹理采样数据流</title>
+  <desc id="desc">左侧展示立方体六个面的 UV 展开，右侧展示顶点 UV 经 VBO、顶点着色器、光栅化插值和片元着色器采样后进入 Phong 光照的流程。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#b47b36"/></marker>
+    <pattern id="wood" width="90" height="30" patternUnits="userSpaceOnUse"><rect width="90" height="30" fill="#9b7352"/><path d="M0 8C20 1 43 16 90 6M0 20C31 13 56 29 90 18" fill="none" stroke="#6f4c34" stroke-width="2" opacity=".48"/><path d="M0 29H90" stroke="#5f422f" opacity=".5"/></pattern>
+    <style>
+      text{font-family:"Segoe UI","Microsoft YaHei",sans-serif;fill:#252a28}.title{font:600 28px Georgia,"Microsoft YaHei",serif}.sub{font-size:14px;fill:#6f756f}.label{font-size:15px}.small{font-size:12px;fill:#687069}.mono{font-family:Consolas,monospace;font-size:13px}.box{fill:#fbfaf6;stroke:#d5d5cc;stroke-width:1.5}.face{fill:url(#wood);stroke:#f4ecdf;stroke-width:2}.arrow{stroke:#b47b36;stroke-width:2;fill:none;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1200" height="700" fill="#f3f2ed"/>
+  <text x="48" y="56" class="title">胡桃木桌：UV 展开与纹理采样</text>
+  <text x="48" y="84" class="sub">createCube() 为每个面建立独立顶点，UV 均为 (0,0) → (1,0) → (1,1) → (0,1)</text>
+  <line x1="585" y1="110" x2="585" y2="650" stroke="#d7d6cf"/>
+
+  <text x="48" y="126" class="label">01 / 六面 UV 展开示意</text>
+  <g transform="translate(92 170)">
+    <rect x="140" y="0" width="140" height="140" class="face"/><text x="210" y="75" text-anchor="middle" fill="#fff">顶面 +Y</text>
+    <rect x="0" y="140" width="140" height="140" class="face"/><text x="70" y="215" text-anchor="middle" fill="#fff">左面 −X</text>
+    <rect x="140" y="140" width="140" height="140" class="face"/><text x="210" y="215" text-anchor="middle" fill="#fff">正面 +Z</text>
+    <rect x="280" y="140" width="140" height="140" class="face"/><text x="350" y="215" text-anchor="middle" fill="#fff">右面 +X</text>
+    <rect x="420" y="140" width="140" height="140" class="face"/><text x="490" y="215" text-anchor="middle" fill="#fff">背面 −Z</text>
+    <rect x="140" y="280" width="140" height="140" class="face"/><text x="210" y="355" text-anchor="middle" fill="#fff">底面 −Y</text>
+    <g class="mono" fill="#252a28">
+      <text x="140" y="440">(0,0)</text><text x="242" y="440">(1,0)</text><text x="242" y="302">(1,1)</text><text x="140" y="302">(0,1)</text>
+    </g>
+    <path d="M165 397H255" class="arrow"/><text x="210" y="389" text-anchor="middle" class="small">u</text>
+    <path d="M157 395V315" class="arrow"/><text x="132" y="360" class="small">v</text>
+  </g>
+  <text x="48" y="638" class="small">木纹材质 uvScale = (1.5, 1)，配合 REPEAT 让 U 方向重复 1.5 次。</text>
+
+  <text x="630" y="126" class="label">02 / 顶点 UV → 片元颜色</text>
+  <g transform="translate(630 150)">
+    <rect width="510" height="64" rx="4" class="box"/><text x="20" y="26" class="mono">positions + normals + uvs + tangents</text><text x="20" y="49" class="small">CPU：每个顶点 11 个 float，UV 偏移 24 bytes</text>
+    <path d="M255 64V88" class="arrow"/>
+    <rect y="90" width="510" height="64" rx="4" class="box"/><text x="20" y="116" class="mono">VBO → layout(location=2) in vec2 aUV</text><text x="20" y="139" class="small">gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 44, 24)</text>
+    <path d="M255 154V178" class="arrow"/>
+    <rect y="180" width="510" height="64" rx="4" class="box"/><text x="20" y="206" class="mono">vertex: vUV = aUV</text><text x="20" y="229" class="small">光栅化器对三角形内部 UV 做透视校正插值</text>
+    <path d="M255 244V268" class="arrow"/>
+    <rect y="270" width="510" height="64" rx="4" class="box"/><text x="20" y="296" class="mono">texture(uAlbedoMap, vUV * uUVScale)</text><text x="20" y="319" class="small">gl.texImage2D 上传位图；mipmap 与各向异性过滤减少走样</text>
+    <path d="M255 334V358" class="arrow"/>
+    <rect y="360" width="510" height="64" rx="4" class="box"/><text x="20" y="386" class="mono">baseColor = diffuse × sampledTexture</text><text x="20" y="409" class="small">采样结果调制反照率，再参与环境 / 漫反射 / 镜面 Phong 计算</text>
+  </g>
+  <text x="630" y="622" class="small">颜色纹理使用 SRGB8_ALPHA8；上传时 UNPACK_FLIP_Y_WEBGL = true，</text>
+  <text x="630" y="644" class="small">使图片像素行与 WebGL 的 V 轴方向一致，避免木纹上下颠倒。</text>
+</svg>

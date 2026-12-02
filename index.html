@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="AP3 光照与纹理场景：手写 Phong、位图与立方体纹理、FBO 阴影贴图、颜色编码拾取。">
+  <title>LUMEN · AP3 光照与纹理实验室</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%23222625%22/><circle cx=%2216%22 cy=%2216%22 r=%228%22 fill=%22%23dca85f%22/></svg>">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="LUMEN 首页"><span class="brand-symbol">L</span><span><b>LUMEN</b><small>光照与纹理实验室</small></span></a>
+      <div class="project-tag"><span>ASSIGNED PROJECT</span><b>AP3 · 光照与纹理场景</b></div>
+      <div class="top-actions"><span class="render-badge"><i></i> WEBGL 2.0</span><button id="help-button" class="icon-button" aria-label="打开操作帮助">?</button></div>
+    </header>
+
+    <main class="workspace">
+      <section class="viewport-wrap" aria-label="三维场景">
+        <canvas id="scene" aria-label="可交互光照与纹理陈列室"></canvas>
+        <div class="view-heading"><span>MATERIAL GALLERY / 01</span><h1>光影材质陈列室</h1><p>点击一件展品，观察光线如何描述它的表面。</p></div>
+        <div id="compare-labels" class="compare-labels" hidden><span>PHONG<small>反射向量 R · V</small></span><span>BLINN–PHONG<small>半程向量 N · H</small></span></div>
+        <div class="view-tools"><span><i class="mouse-icon"></i>拖拽环绕</span><span>滚轮缩放</span><span>单击拾取</span><button id="reset-camera">重置视角 <kbd>R</kbd></button></div>
+        <nav id="object-nav" class="object-nav" aria-label="选择展品"></nav>
+        <div class="viewport-status"><span><i></i><b id="render-status">正在初始化</b></span><span id="fps">-- FPS</span></div>
+        <div id="loading"><span class="loader"></span><b>正在构建光影陈列室</b><small>编译 GLSL · 上传纹理 · 创建 FBO</small></div>
+      </section>
+
+      <aside class="inspector">
+        <div class="inspector-heading"><div><span>INSPECTOR</span><h2>场景检查器</h2></div><span class="pick-badge">PICK READY</span></div>
+        <section class="selection-card">
+          <div class="selection-index" id="selected-index">02</div>
+          <div><span id="selected-english">CELADON VASE</span><h3 id="selected-name">青瓷花瓶</h3></div>
+          <i id="selected-swatch"></i>
+          <p id="selected-description"></p>
+        </section>
+        <div class="tabs" role="tablist"><button class="active" data-tab="material">材质</button><button data-tab="lighting">灯光与阴影</button><button data-tab="extensions">扩展</button></div>
+
+        <div class="panel-scroll">
+          <section class="tab-panel active" data-panel="material">
+            <div class="section-title"><span>SELECTED MATERIAL</span><b>所选物体材质</b></div>
+            <div class="color-control"><label for="material-diffuse">漫反射颜色</label><div><input id="material-diffuse" type="color" value="#3f8c83"><output id="material-diffuse-value">#3F8C83</output></div></div>
+            <div class="control-group"><label for="material-specular"><span>镜面强度 <small>uSpecularStrength</small></span><output id="material-specular-value"></output></label><input id="material-specular" type="range" min="0" max="2" step="0.01"></div>
+            <div class="control-group"><label for="material-shininess"><span>高光指数 <small>uShininess</small></span><output id="material-shininess-value"></output></label><input id="material-shininess" type="range" min="2" max="256" step="1"></div>
+            <div id="material-opacity-group" class="control-group" hidden><label for="material-opacity"><span>玻璃不透明度</span><output id="material-opacity-value"></output></label><input id="material-opacity" type="range" min="0.08" max="1" step="0.01"></div>
+            <button id="reset-material" class="secondary-button">恢复此物体默认材质</button>
+            <div class="separator"></div>
+            <div class="section-title"><span>PHONG COMPONENTS</span><b>三分量独立开关</b></div>
+            <div class="component-list">
+              <label><input id="ambient-enabled" type="checkbox"><i></i><span><b>环境光</b><small>AMBIENT · A</small></span></label>
+              <label><input id="diffuse-enabled" type="checkbox"><i></i><span><b>漫反射</b><small>DIFFUSE · D</small></span></label>
+              <label><input id="specular-enabled" type="checkbox"><i></i><span><b>镜面反射</b><small>SPECULAR · S</small></span></label>
+            </div>
+            <p class="panel-note">建议先选择“陶土立方体”，再切换分量。金属球的环境反射独立于 Phong 三分量。</p>
+          </section>
+
+          <section class="tab-panel" data-panel="lighting">
+            <div class="section-title"><span>LIGHTING</span><b>方向光 + 点光</b></div>
+            <div class="control-group"><label for="ambient-strength"><span>环境光强度</span><output id="ambient-strength-value"></output></label><input id="ambient-strength" type="range" min="0" max="1" step="0.01"></div>
+            <div class="control-group"><label for="dir-intensity"><span>方向光强度</span><output id="dir-intensity-value"></output></label><input id="dir-intensity" type="range" min="0" max="5" step="0.05"></div>
+            <div class="control-group"><label for="dir-azimuth"><span>方向光方位角</span><output id="dir-azimuth-value"></output></label><input id="dir-azimuth" type="range" min="0" max="360" step="1"></div>
+            <div class="control-group"><label for="dir-elevation"><span>方向光高度角</span><output id="dir-elevation-value"></output></label><input id="dir-elevation" type="range" min="20" max="85" step="1"></div>
+            <div class="control-group"><label for="point-intensity"><span>点光强度</span><output id="point-intensity-value"></output></label><input id="point-intensity" type="range" min="0" max="8" step="0.1"></div>
+            <div class="separator"></div>
+            <div class="section-title"><span>SHADOW MAP / FBO</span><b>两遍阴影渲染</b></div>
+            <label class="switch-row"><span>启用阴影贴图</span><input id="shadows-enabled" type="checkbox"><i></i></label>
+            <div class="select-control"><label for="shadow-resolution">深度图分辨率</label><select id="shadow-resolution"><option value="512">512 × 512</option><option value="1024">1024 × 1024</option><option value="2048">2048 × 2048</option></select></div>
+            <div class="control-group"><label for="shadow-bias"><span>深度偏差</span><output id="shadow-bias-value"></output></label><input id="shadow-bias" type="range" min="0.0001" max="0.01" step="0.0001"></div>
+            <div class="control-group"><label for="shadow-ortho"><span>正交阴影范围</span><output id="shadow-ortho-value"></output></label><input id="shadow-ortho" type="range" min="6" max="24" step="0.5"></div>
+            <div class="dual-controls"><div class="control-group"><label for="shadow-near"><span>Near</span><output id="shadow-near-value"></output></label><input id="shadow-near" type="range" min="0.5" max="5" step="0.1"></div><div class="control-group"><label for="shadow-far"><span>Far</span><output id="shadow-far-value"></output></label><input id="shadow-far" type="range" min="20" max="50" step="1"></div></div>
+            <label class="switch-row"><span>PCF 3 × 3 柔化</span><input id="shadow-pcf" type="checkbox"><i></i></label>
+            <p class="panel-note">降低分辨率可观察锯齿；增大偏差会减轻自阴影，但过大将产生漏光与悬浮阴影。</p>
+          </section>
+
+          <section class="tab-panel" data-panel="extensions">
+            <div class="section-title"><span>EXTENSION E1</span><b>法线贴图</b></div>
+            <label class="switch-row"><span>启用法线扰动 <kbd>N</kbd></span><input id="normal-enabled" type="checkbox"><i></i></label>
+            <div class="control-group"><label for="normal-strength"><span>法线强度</span><output id="normal-strength-value"></output></label><input id="normal-strength" type="range" min="0" max="2" step="0.05"></div>
+            <p class="panel-note">石砖地面和砂岩展台使用切线空间法线图；颜色纹理不变，仅改变光照法线。</p>
+            <div class="separator"></div>
+            <div class="section-title"><span>EXTENSION E2</span><b>透明混合</b></div>
+            <label class="switch-row"><span>玻璃 alpha blend <kbd>G</kbd></span><input id="glass-enabled" type="checkbox"><i></i></label>
+            <p class="panel-note">开启时玻璃球最后绘制，使用 SRC_ALPHA / ONE_MINUS_SRC_ALPHA，并关闭深度写入。</p>
+            <div class="separator"></div>
+            <div class="section-title"><span>EXTENSION E3</span><b>着色模型对比</b></div>
+            <label class="switch-row"><span>Phong / Blinn 分屏 <kbd>B</kbd></span><input id="compare-blinn" type="checkbox"><i></i></label>
+            <p class="panel-note">左右画面共享相机、几何、材质和阴影。左侧使用 R·V，右侧使用 N·H，便于比较大小区别。</p>
+            <button id="reset-all" class="secondary-button danger">恢复整个场景默认设置</button>
+          </section>
+        </div>
+        <footer class="inspector-footer"><span><i></i>参数实时写入 uniform</span><button id="footer-help">操作指南</button></footer>
+      </aside>
+    </main>
+  </div>
+
+  <dialog id="help">
+    <button id="close-help" class="icon-button" aria-label="关闭帮助">×</button>
+    <span class="dialog-eyebrow">QUICK GUIDE / AP3</span><h2>用光线阅读材质</h2>
+    <p>左键拖拽环绕，滚轮缩放，单击展品拾取。选中后边缘变为暖金色，材质面板同步到该物体。</p>
+    <div class="shortcut-grid"><span>环境光开关<kbd>A</kbd></span><span>漫反射开关<kbd>D</kbd></span><span>镜面反射开关<kbd>S</kbd></span><span>法线贴图<kbd>N</kbd></span><span>透明混合<kbd>G</kbd></span><span>分屏对比<kbd>B</kbd></span><span>重置视角<kbd>R</kbd></span><span>选择展品<kbd>1–7</kbd></span></div>
+    <div class="help-flow"><b>验收路径</b><span>陶土立方体 → 材质 → 三分量开关</span><span>灯光与阴影 → 分辨率 / 偏差 / 正交范围</span><span>扩展 → 法线、透明与 Blinn–Phong 分屏</span></div>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
