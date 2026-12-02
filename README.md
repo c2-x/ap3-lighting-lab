@@ -10,7 +10,7 @@
 
 LUMEN 是一间可交互的三维材质陈列室。场景包含胡桃木桌、青瓷花瓶、砂岩展台、镜面铬球、黄铜圆环、陶土立方体、玻璃球和台灯等物体。项目完整实现 Phong 三分量光照、普通位图纹理、立方体环境贴图、FBO 阴影贴图和颜色编码拾取，并额外实现法线贴图、透明混合、Phong / Blinn–Phong 分屏对比。
 
-![默认场景](screenshots/00-main.png)
+![默认场景](https://c2-x.github.io/ap3-lighting-lab/screenshots/00-main.png)
 
 ## 2. 运行方式
 
@@ -82,11 +82,11 @@ R = reflect(-L, N)
 
 | 只开环境光 | 只开漫反射 |
 |---|---|
-| ![只开环境光](screenshots/01-ambient.png) | ![只开漫反射](screenshots/02-diffuse.png) |
+| ![只开环境光](https://c2-x.github.io/ap3-lighting-lab/screenshots/01-ambient.png) | ![只开漫反射](https://c2-x.github.io/ap3-lighting-lab/screenshots/02-diffuse.png) |
 
 | 只开镜面反射 | 三分量全开 |
 |---|---|
-| ![只开镜面反射](screenshots/03-specular.png) | ![三分量全开](screenshots/04-full.png) |
+| ![只开镜面反射](https://c2-x.github.io/ap3-lighting-lab/screenshots/03-specular.png) | ![三分量全开](https://c2-x.github.io/ap3-lighting-lab/screenshots/04-full.png) |
 
 ### 4.3 普通纹理与 UV 数据流
 
@@ -98,7 +98,7 @@ baseColor = uDiffuseColor * texture(uAlbedoMap, vUV * uUVScale).rgb;
 
 颜色纹理使用 `SRGB8_ALPHA8`，法线纹理使用线性 `RGBA8`；颜色纹理生成 mipmap，并启用可用时最高 8× 各向异性过滤。二维纹理上传时设置 `UNPACK_FLIP_Y_WEBGL = true`，使图片像素行与 WebGL UV 的 V 轴一致。
 
-![UV 展开与采样数据流](docs/uv-mapping.png)
+![UV 展开与采样数据流](https://c2-x.github.io/ap3-lighting-lab/docs/uv-mapping.png)
 
 ### 4.4 立方体环境贴图
 
@@ -112,7 +112,7 @@ baseColor = uDiffuseColor * texture(uAlbedoMap, vUV * uUVScale).rgb;
 
 面板可实时修改 512 / 1024 / 2048 深度图分辨率、偏差、正交范围、Near / Far 和 PCF。降低分辨率可观察锯齿；偏差过大可观察漏光和阴影悬浮。
 
-![阴影与光源面板](screenshots/06-shadow-panel.png)
+![阴影与光源面板](https://c2-x.github.io/ap3-lighting-lab/screenshots/06-shadow-panel.png)
 
 ### 4.6 颜色编码拾取
 
@@ -126,9 +126,9 @@ baseColor = uDiffuseColor * texture(uAlbedoMap, vUV * uUVScale).rgb;
 
 | 法线贴图开启 | 法线贴图关闭 |
 |---|---|
-| ![法线贴图开启](screenshots/07-normal-on.png) | ![法线贴图关闭](screenshots/08-normal-off.png) |
+| ![法线贴图开启](https://c2-x.github.io/ap3-lighting-lab/screenshots/07-normal-on.png) | ![法线贴图关闭](https://c2-x.github.io/ap3-lighting-lab/screenshots/08-normal-off.png) |
 
-![Phong 与 Blinn–Phong 分屏](screenshots/05-blinn-compare.png)
+![Phong 与 Blinn–Phong 分屏](https://c2-x.github.io/ap3-lighting-lab/screenshots/05-blinn-compare.png)
 
 ## 6. 源码结构
 
